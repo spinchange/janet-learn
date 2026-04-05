@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learn Janet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1e1e2e;--sur:#24273a;--bdr:#363a4f;
+  --txt:#cad3f5;--mut:#6e738d;
+  --acc:#8aadf4;--grn:#a6da95;--yel:#eed49f;
+  --pnk:#f5bde6;--dan:#ed8796;--lav:#b7bdf8;
+  --nav:200px
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+code{background:var(--sur);padding:1px 6px;border-radius:3px;
+  font-family:'Courier New',monospace;font-size:.88em;color:var(--yel)}
+
+/* ── Loading ── */
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  background:var(--bg);z-index:99;color:var(--mut);font-size:16px}
+#loading small{font-size:12px}
+#loading.hidden{display:none}
+
+/* ── Shell ── */
+#shell{display:flex;height:100vh}
+
+/* ── Nav ── */
+nav{width:var(--nav);min-width:var(--nav);height:100%;background:var(--sur);
+  border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden}
+.nav-head{padding:18px 16px 14px;border-bottom:1px solid var(--bdr)}
+.nav-head h1{font-size:15px;font-weight:700;color:var(--txt)}
+.nav-head p{font-size:11px;color:var(--mut);margin-top:3px}
+.nav-links{flex:1;overflow-y:auto;padding:8px 0}
+.nav-link{display:block;padding:8px 16px;font-size:13px;color:var(--mut);
+  cursor:pointer;border-left:3px solid transparent;transition:color .12s,background .12s;
+  text-decoration:none;user-select:none}
+.nav-link:hover{color:var(--txt);background:rgba(138,173,244,.04)}
+.nav-link.active{color:var(--acc);border-left-color:var(--acc);background:rgba(138,173,244,.08)}
+.nav-link.repl-link{color:var(--grn);margin-top:4px;border-top:1px solid var(--bdr);padding-top:12px}
+.nav-link.repl-link.active{color:var(--grn);border-left-color:var(--grn)}
+.nav-foot{padding:12px 16px;border-top:1px solid var(--bdr);font-size:11px;color:var(--mut)}
+.nav-foot a{color:var(--mut)}
+.nav-foot a:hover{color:var(--acc)}
+
+/* ── Content ── */
+#content{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.section{padding:40px 48px;max-width:820px;border-bottom:1px solid var(--bdr);
+  display:none}
+.section.active{display:block}
+
+.section h2{font-size:1.5rem;font-weight:700;margin-bottom:6px;color:var(--txt)}
+.section .subtitle{font-size:13px;color:var(--acc);margin-bottom:20px;font-style:italic}
+.section p{color:var(--mut);margin-bottom:14px;font-size:14px;line-height:1.7}
+.section p strong{color:var(--txt)}
+.section ul{padding-left:1.4em;margin-bottom:14px}
+.section li{color:var(--mut);font-size:14px;margin-bottom:5px}
+.section li strong{color:var(--txt)}
+
+/* ── Sandbox ── */
+.sandbox{margin-top:24px;border:1px solid var(--bdr);border-radius:8px;overflow:hidden}
+.sandbox-head{background:var(--sur);padding:8px 14px;display:flex;
+  align-items:center;justify-content:space-between;border-bottom:1px solid var(--bdr)}
+.sandbox-head span{font-family:'Courier New',monospace;font-size:11px;color:var(--mut)}
+.sandbox-btns{display:flex;gap:6px}
+.btn-run{padding:4px 14px;background:var(--acc);color:#1e1e2e;border:none;
+  border-radius:4px;cursor:pointer;font-size:12px;font-weight:700}
+.btn-run:hover{filter:brightness(1.1)}
+.btn-reset{padding:4px 10px;background:transparent;color:var(--mut);
+  border:1px solid var(--bdr);border-radius:4px;cursor:pointer;font-size:12px}
+.btn-reset:hover{color:var(--txt);border-color:var(--txt)}
+.sandbox textarea{width:100%;padding:16px;background:var(--bg);color:var(--txt);
+  border:none;outline:none;font-family:'Courier New',monospace;font-size:13px;
+  line-height:1.65;resize:vertical;min-height:120px;tab-size:2}
+.sandbox-out{border-top:1px solid var(--bdr);padding:12px 16px;
+  background:var(--sur);font-family:'Courier New',monospace;font-size:12px;
+  min-height:36px;color:var(--txt);white-space:pre-wrap;word-break:break-all}
+.sandbox-out.empty{color:var(--mut);font-style:italic}
+.sandbox-out.err{color:var(--dan)}
+.sandbox-hint{padding:6px 14px 8px;background:var(--sur);
+  font-size:11px;color:var(--mut);border-top:1px solid var(--bdr)}
+
+/* ── Free REPL section ── */
+#sec-repl .repl-wrap{border:1px solid var(--bdr);border-radius:8px;overflow:hidden}
+#free-in{width:100%;min-height:80px;padding:16px;background:var(--bg);color:var(--txt);
+  border:none;outline:none;font-family:'Courier New',monospace;font-size:13px;
+  line-height:1.65;resize:vertical;tab-size:2}
+.repl-bar{background:var(--sur);padding:8px 14px;display:flex;gap:6px;
+  border-top:1px solid var(--bdr)}
+#free-run{padding:5px 16px;background:var(--grn);color:#1e1e2e;border:none;
+  border-radius:4px;cursor:pointer;font-size:12px;font-weight:700}
+#free-run:hover{filter:brightness(1.1)}
+#free-clr{padding:5px 10px;background:transparent;color:var(--mut);
+  border:1px solid var(--bdr);border-radius:4px;cursor:pointer;font-size:12px}
+#free-clr:hover{color:var(--txt);border-color:var(--txt)}
+#free-out{border-top:1px solid var(--bdr);padding:12px 16px;background:var(--sur);
+  max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#free-out:empty::after{content:'Output appears here';color:var(--mut);
+  font-family:'Courier New',monospace;font-size:12px;font-style:italic}
+.frl-in{font-family:'Courier New',monospace;font-size:12px;color:var(--mut);white-space:pre-wrap}
+.frl-in::before{content:'> ';color:var(--acc)}
+.frl-out{font-family:'Courier New',monospace;font-size:12px;color:var(--txt);
+  white-space:pre-wrap;padding-left:14px}
+.frl-err{font-family:'Courier New',monospace;font-size:12px;color:var(--dan);
+  white-space:pre-wrap;padding-left:14px}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <span>Loading Janet&#8230;</span>
+  <small>Fetching WASM runtime</small>
+</div>
+
+<div id="shell">
+  <nav>
+    <div class="nav-head">
+      <h1>Learn Janet</h1>
+      <p>An interactive tour</p>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link active" data-sec="values">Values &amp; Types</a>
+      <a class="nav-link" data-sec="functions">Functions</a>
+      <a class="nav-link" data-sec="peg">PEG Grammars</a>
+      <a class="nav-link" data-sec="fibers">Fibers</a>
+      <a class="nav-link repl-link" data-sec="repl">Free REPL</a>
+    </div>
+    <div class="nav-foot">
+      <a href="https://janet-lang.org" target="_blank" rel="noopener">janet-lang.org ↗</a>
+    </div>
+  </nav>
+
+  <div id="content">
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1: Values & Types
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="section active" id="sec-values">
+      <h2>Values &amp; Types</h2>
+      <p class="subtitle">Everything is a value. Most things are immutable by default.</p>
+
+      <p>Janet has the usual suspects — <strong>numbers, strings, booleans, nil</strong> — plus a few
+      that feel distinctly Lispy: <strong>keywords</strong> (like <code>:this</code>) that evaluate to
+      themselves and are cheap to compare, and <strong>symbols</strong> that refer to bindings.</p>
+
+      <p>The interesting part is the collection types. Janet gives you two flavours of each:
+      <strong>mutable</strong> (prefixed with <code>@</code>) and <strong>immutable</strong>:</p>
+
+      <ul>
+        <li><strong>Arrays</strong> <code>@[1 2 3]</code> vs <strong>Tuples</strong> <code>[1 2 3]</code></li>
+        <li><strong>Tables</strong> <code>@{:a 1}</code> vs <strong>Structs</strong> <code>{:a 1}</code></li>
+        <li><strong>Buffers</strong> <code>@"hello"</code> vs <strong>Strings</strong> <code>"hello"</code></li>
+      </ul>
+
+      <p>Immutable values can be used as table keys. Mutable ones cannot. <code>pp</code> pretty-prints
+      any value — it is your best friend when exploring.</p>
+
+      <div class="sandbox" data-default="# Values and types in Janet
+# Run this, then edit and experiment
+
+(pp 42)            # number
+(pp 3.14)          # float
+(pp true)          # boolean
+(pp nil)           # nil
+(pp :keyword)      # keyword — evaluates to itself
+(pp &quot;a string&quot;)   # immutable string
+
+# Collections
+(pp [1 2 3])          # tuple (immutable)
+(pp @[1 2 3])         # array  (mutable)
+(pp {:name &quot;Alice&quot; :age 30})  # struct (immutable)
+(pp @{:count 0})      # table  (mutable)
+
+# type returns a keyword naming the type
+(print (type :hello))
+(print (type @[]))
+(print (type {}))">
+        <div class="sandbox-head">
+          <span>janet</span>
+          <div class="sandbox-btns">
+            <button class="btn-reset">Reset</button>
+            <button class="btn-run">Run &#9654;</button>
+          </div>
+        </div>
+        <textarea spellcheck="false"></textarea>
+        <div class="sandbox-out empty">Click Run to see output</div>
+        <div class="sandbox-hint">Ctrl+Enter to run &nbsp;|&nbsp; edit freely</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2: Functions
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="section" id="sec-functions">
+      <h2>Functions</h2>
+      <p class="subtitle">First-class, closures included, with a terse shorthand syntax.</p>
+
+      <p><code>defn</code> defines a named function. <code>fn</code> is anonymous.
+      The pipe shorthand <code>|(* $ 2)</code> is perfect for one-liners —
+      <code>$</code> is the single argument.</p>
+
+      <p>Janet has the standard functional toolkit: <code>map</code>, <code>filter</code>,
+      <code>reduce</code>, <code>each</code>. But the threading macros are where code starts
+      to read like prose. <strong><code>-></code></strong> threads the value as the
+      <em>first</em> argument; <strong><code>->></code></strong> threads as the <em>last</em>.
+      They eliminate deeply nested calls.</p>
+
+      <p>Closures work exactly as you expect — functions capture their surrounding scope.</p>
+
+      <div class="sandbox" data-default="# defn — named function
+(defn greet [name]
+  (string &quot;Hello, &quot; name &quot;!&quot;))
+
+(print (greet &quot;world&quot;))
+
+# fn and the | shorthand
+(def double (fn [x] (* x 2)))
+(def triple |(* $ 3))
+
+(print (map double [1 2 3 4 5]))
+(print (map triple [1 2 3 4 5]))
+
+# filter and reduce
+(print (filter odd? [1 2 3 4 5 6]))
+(print (reduce + 0 [1 2 3 4 5]))
+
+# Threading macro: read top to bottom
+(print
+  (-&gt; &quot;  hello world  &quot;
+      string/trim
+      string/ascii-upper
+      (string/replace &quot;WORLD&quot; &quot;JANET&quot;)))
+
+# Closure
+(defn make-adder [n]
+  (fn [x] (+ x n)))
+
+(def add5 (make-adder 5))
+(print (add5 10))
+(print (map add5 [1 2 3]))">
+        <div class="sandbox-head">
+          <span>janet</span>
+          <div class="sandbox-btns">
+            <button class="btn-reset">Reset</button>
+            <button class="btn-run">Run &#9654;</button>
+          </div>
+        </div>
+        <textarea spellcheck="false"></textarea>
+        <div class="sandbox-out empty">Click Run to see output</div>
+        <div class="sandbox-hint">Ctrl+Enter to run &nbsp;|&nbsp; edit freely</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3: PEG Grammars
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="section" id="sec-peg">
+      <h2>PEG Grammars</h2>
+      <p class="subtitle">Parsing Expression Grammars, built into the language. No library needed.</p>
+
+      <p>Most languages require a parsing library. Janet ships PEG as a core primitive.
+      You describe a grammar as a data structure — no separate compilation step, no DSL file —
+      and <code>peg/match</code> runs it against a string.</p>
+
+      <p>Built-in character classes like <code>:d</code> (digit), <code>:a</code> (letter),
+      <code>:s</code> (whitespace) keep patterns compact. <code>capture</code> extracts substrings.
+      Named rules in a <strong>quasiquoted struct</strong> <code>~{:rule ...}</code>
+      let you build composable grammars.</p>
+
+      <p><code>peg/match</code> returns an array of captured values, or <code>nil</code> if the
+      pattern does not match. This makes it natural to use in conditionals.</p>
+
+      <div class="sandbox" data-default="# Basic match — does it start with digits?
+(pp (peg/match '(some :d) &quot;12345abc&quot;))  # matches
+(pp (peg/match '(some :d) &quot;abc&quot;))       # nil — no match
+
+# capture extracts what matched
+(pp (peg/match '(capture (some :d)) &quot;42 things&quot;))
+
+# Named rules and multiple captures
+(pp (peg/match
+      ~{:word (capture (some :a))
+        :main (some (+ :word 1))}
+      &quot;the quick brown fox&quot;))
+
+# Real example: parse a date YYYY-MM-DD
+(def date-peg
+  ~{:y (capture (repeat 4 :d))
+    :m (capture (repeat 2 :d))
+    :d (capture (repeat 2 :d))
+    :main (* :y &quot;-&quot; :m &quot;-&quot; :d)})
+
+(pp (peg/match date-peg &quot;2026-04-05&quot;))
+
+# Extract all email-like tokens from text
+(pp (peg/match
+      ~{:email (capture (* (some (+ :a :d (set &quot;._-&quot;))) &quot;@&quot; (some (+ :a :d (set &quot;.-&quot;)))))
+        :main  (any (+ :email 1))}
+      &quot;reach me at alice@example.com or bob@test.org&quot;))">
+        <div class="sandbox-head">
+          <span>janet</span>
+          <div class="sandbox-btns">
+            <button class="btn-reset">Reset</button>
+            <button class="btn-run">Run &#9654;</button>
+          </div>
+        </div>
+        <textarea spellcheck="false"></textarea>
+        <div class="sandbox-out empty">Click Run to see output</div>
+        <div class="sandbox-hint">Ctrl+Enter to run &nbsp;|&nbsp; edit freely</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4: Fibers
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="section" id="sec-fibers">
+      <h2>Fibers</h2>
+      <p class="subtitle">Pauseable functions. The foundation of generators, coroutines, and async.</p>
+
+      <p>A <strong>fiber</strong> is a function that can pause itself mid-execution with
+      <code>yield</code> and be resumed later. Between yields, the fiber's entire stack is
+      preserved. This is cooperative multitasking without callbacks or promises.</p>
+
+      <p>You create a fiber with <code>fiber/new</code> and run it with <code>resume</code>.
+      Each call to <code>resume</code> runs until the next <code>yield</code> (or until the
+      function returns, after which the fiber is <em>dead</em>).</p>
+
+      <p>The <code>:generate</code> verb in <code>loop</code> consumes a fiber like an iterator —
+      the cleanest way to work with lazy sequences.</p>
+
+      <div class="sandbox" data-default="# A simple counter fiber
+(def counter
+  (fiber/new
+    (fn []
+      (var i 0)
+      (forever
+        (yield i)
+        (set i (+ i 1))))))
+
+(print (resume counter))   # 0
+(print (resume counter))   # 1
+(print (resume counter))   # 2
+
+# Generator: yields a range lazily
+(defn range-fiber [n]
+  (fiber/new
+    (fn []
+      (loop [i :range [0 n]]
+        (yield i)))))
+
+# Consume with :generate
+(loop [x :generate (range-fiber 5)]
+  (prin x &quot; &quot;))
+(print)
+
+# Fibonacci generator
+(def fibs
+  (fiber/new
+    (fn []
+      (var [a b] [0 1])
+      (forever
+        (yield a)
+        (set [a b] [b (+ a b)])))))
+
+(loop [_ :range [0 10]]
+  (prin (resume fibs) &quot; &quot;))
+(print)">
+        <div class="sandbox-head">
+          <span>janet</span>
+          <div class="sandbox-btns">
+            <button class="btn-reset">Reset</button>
+            <button class="btn-run">Run &#9654;</button>
+          </div>
+        </div>
+        <textarea spellcheck="false"></textarea>
+        <div class="sandbox-out empty">Click Run to see output</div>
+        <div class="sandbox-hint">Ctrl+Enter to run &nbsp;|&nbsp; edit freely</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5: Free REPL
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="section" id="sec-repl">
+      <h2>Free REPL</h2>
+      <p class="subtitle">The full Janet runtime, right here. Everything you define persists across runs.</p>
+
+      <p>This is the same Janet interpreter that powered all the examples above.
+      State is shared — a <code>defn</code> you write here is callable in the next run.
+      <code>Ctrl+Enter</code> to run, <strong>↑↓</strong> for history.</p>
+
+      <div class="repl-wrap">
+        <textarea id="free-in" spellcheck="false" placeholder="(print &quot;hello, janet&quot;)"></textarea>
+        <div class="repl-bar">
+          <button id="free-run">Run &#9654;</button>
+          <button id="free-clr">Clear output</button>
+        </div>
+        <div id="free-out"></div>
+      </div>
+    </div>
+
+  </div><!-- #content -->
+</div><!-- #shell -->
+
+<script>
+/* ── Janet WASM bootstrap ─────────────────────────────────────── */
+var _outBuf = '', _errBuf = '', _cap = false;
+var _repl = null, _ready = false;
+
+var Module = {
+  print:    function(x) { if (_cap) _outBuf += x + '\n'; },
+  printErr: function(x) { if (_cap) _errBuf += x + '\n'; else console.warn('[Janet]', x); },
+  postRun: [function() {
+    _repl = Module.cwrap('repl_input', 'void', ['string']);
+    Module._repl_init();
+    _ready = true;
+    document.getElementById('loading').classList.add('hidden');
+    initApp();
+  }]
+};
+
+window.addEventListener('error', function(e) {
+  if (!_ready && e.filename && e.filename.includes('janet')) {
+    document.getElementById('loading').innerHTML =
+      '<span style="color:#ed8796">Failed to load Janet</span>' +
+      '<small>Serve over HTTP: <code style="background:#24273a;padding:2px 8px;border-radius:3px">npx serve .</code></small>';
+  }
+});
+</script>
+<script src="janet.js"></script>
+<script>
+/* ── Core run helper ─────────────────────────────────────────── */
+function janetRun(code) {
+  _cap = true; _outBuf = ''; _errBuf = '';
+  _repl(code + '\n');
+  _cap = false;
+  return { out: _outBuf.trim(), err: _errBuf.trim() };
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── Sandbox setup ───────────────────────────────────────────── */
+function initSandbox(box) {
+  const ta      = box.querySelector('textarea');
+  const outEl   = box.querySelector('.sandbox-out');
+  const runBtn  = box.querySelector('.btn-run');
+  const resetBtn = box.querySelector('.btn-reset');
+  const def     = box.dataset.default;
+
+  // Unescape HTML entities from data-default into textarea
+  const tmp = document.createElement('textarea');
+  tmp.innerHTML = def;
+  ta.value = tmp.value;
+
+  function run() {
+    const { out, err } = janetRun(ta.value);
+    outEl.classList.remove('empty', 'err');
+    if (err) {
+      outEl.textContent = err;
+      outEl.classList.add('err');
+    } else if (out) {
+      outEl.textContent = out;
+    } else {
+      outEl.textContent = '(no output)';
+      outEl.classList.add('empty');
+    }
+  }
+
+  runBtn.addEventListener('click', run);
+  resetBtn.addEventListener('click', () => {
+    tmp.innerHTML = def;
+    ta.value = tmp.value;
+    outEl.textContent = 'Click Run to see output';
+    outEl.className = 'sandbox-out empty';
+  });
+  ta.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = ta.selectionStart, end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+    }
+  });
+}
+
+/* ── Nav ─────────────────────────────────────────────────────── */
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) { sec.classList.add('active'); document.getElementById('content').scrollTop = 0; }
+  const link = document.querySelector(`.nav-link[data-sec="${id}"]`);
+  if (link) link.classList.add('active');
+}
+
+/* ── Free REPL ───────────────────────────────────────────────── */
+function initFreeRepl() {
+  const input = document.getElementById('free-in');
+  const outEl = document.getElementById('free-out');
+  let hist = [], histIdx = -1;
+
+  function exec() {
+    const code = input.value.trim();
+    if (!code) return;
+    hist.unshift(code); histIdx = -1;
+    const { out, err } = janetRun(code);
+    const entry = document.createElement('div');
+    entry.innerHTML =
+      `<div class="frl-in">${esc(code)}</div>` +
+      (err ? `<div class="frl-err">${esc(err)}</div>` : '') +
+      (out ? `<div class="frl-out">${esc(out)}</div>` : '');
+    outEl.appendChild(entry);
+    outEl.scrollTop = outEl.scrollHeight;
+    input.value = '';
+  }
+
+  document.getElementById('free-run').addEventListener('click', exec);
+  document.getElementById('free-clr').addEventListener('click', () => { outEl.innerHTML = ''; });
+
+  input.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); exec(); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = input.selectionStart;
+      input.value = input.value.slice(0, s) + '  ' + input.value.slice(input.selectionEnd);
+      input.selectionStart = input.selectionEnd = s + 2;
+    }
+    if (e.key === 'ArrowUp' && !e.shiftKey && hist.length) {
+      e.preventDefault();
+      histIdx = Math.min(histIdx + 1, hist.length - 1);
+      input.value = hist[histIdx];
+    }
+    if (e.key === 'ArrowDown' && !e.shiftKey) {
+      e.preventDefault();
+      histIdx > 0 ? (histIdx--, input.value = hist[histIdx])
+                  : (histIdx = -1, input.value = '');
+    }
+  });
+}
+
+/* ── Init ────────────────────────────────────────────────────── */
+function initApp() {
+  document.querySelectorAll('.sandbox').forEach(initSandbox);
+  initFreeRepl();
+
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', () => showSection(a.dataset.sec));
+  });
+}
+</script>
+</body>
+</html>
